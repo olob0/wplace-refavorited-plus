@@ -1,110 +1,74 @@
 # Refavorited+ for wplace.live
 
-> [!WARNING]
-> After a recent update on Wplace, it is no longer possible to obtain a map instance. Therefore, Refavorited+ has some limitations in its functions, such as displaying markers on the map. If I find a way to obtain it again, the functionality will be re-implemented.
+Unlimited favorites for [wplace.live](https://wplace.live), built on top of wplace's own favorites system.
 
-A userscript that enhances the favoriting system on [wplace.live](https://wplace.live).
+wplace now has native favorites (folders, custom icons, map pins), but the server caps them at **100**.
+Refavorited+ keeps everything past that cap in your browser and shows it in the native UI as if it were
+saved on the server: same list, same folders, same icons, same pins on the map.
 
-This project is a fork from [wplace-favorite-plus](https://github.com/allanf181/wplace-favorite-plus), by @allanf181.
+This project is a fork of [wplace-favorite-plus](https://github.com/allanf181/wplace-favorite-plus) by @allanf181.
 
 ## ✨ Features
 
-The crossed-out features are those removed due to limitations with the map instance.
-
-The 🌟 emoji represents extra features of Refavorited+.
-
-- 🏷️ **Custom Labels**: Add personalized titles to your favorite locations
-- ~~📍 **Visual Markers**: See all your favorites as interactive markers on the map~~
-- 📋 **Favorites List**: Manage all your favorites in a convenient table interface
-- 🎯 **Quick Navigation**: ~~Click markers or~~ use the favorites list to fly to locations
-- 💾 **Persistent Storage**: Your favorites are saved locally in your browser
-- ~~➕ **Zoom-Adaptive**: Markers adjust opacity based on zoom level for better visibility~~
-- 🗑️ **Easy Management**: Add, remove, and organize your favorites with simple controls
-- 🔍 **Dynamic Search**: Search across all your favorites for quick access (with fuzzy search) 🌟
-- 🗺 **Favorites Map Viewer**: To circumvent the limitations, Refavorited+ has a custom embedded map 🌟 (new in v0.6)
+- ♾️ **No 100 cap**: once the server is full, new favorites are saved locally. You keep using the normal ⭐ button.
+- 🧩 **Native UI**: local favorites show up in wplace's own favorites panel and as pins on the map. You can rename them, change their icon or color, hide them, move them between folders and drag them to reorder.
+- 🏷️ **Shows where each one lives**: local entries get a `LOCAL` badge, and the panel header shows `☁ server/100 · 💾 local`.
+- 📍 **City labels**: local favorites get their region (e.g. `Berlin #6`) filled in automatically, at a slow and polite rate.
+- 💾 **IndexedDB storage**: no 5 MB `localStorage` limit, and tabs stay in sync.
+- 🔁 **Automatic migration**: favorites from Refavorited+ ≤ 0.7 are imported on first run into a `Refavorited+ (old)` folder.
+- ⚙️ **Settings button** in the favorites panel: save mode, storage stats and backup.
+- 📰 **What's new and update alerts**: after an update, a popup shows what changed. When a new version is published, a popup lists what it brings, with an **Update** button that opens your userscript manager's update screen.
+- 📤 **Import / export**: accepts the old base64 exports and the new JSON format.
 
 ## 🚀 Installation
 
-### Prerequisites
+Install a userscript manager ([Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/)), then
+**[click here to install](https://raw.githubusercontent.com/olob0/wplace-refavorited-plus/main/refavorited-plus.user.js)**.
 
-You need a userscript manager extension installed in your browser:
+## 🎮 Usage
 
-- [Tampermonkey](https://www.tampermonkey.net/) (Chrome, Firefox, Safari, Edge)
-- [Greasemonkey](https://www.greasespot.net/) (Firefox)
-- [Violentmonkey](https://violentmonkey.github.io/) (Chrome, Firefox, Edge)
+Use wplace's favorites as usual. Click a pixel, then ⭐ to save it, and open the ⭐ panel at the bottom right to manage your favorites.
 
-### Install the Script
+### Settings
 
-1. **Direct Installation**: [Click here to install](https://raw.githubusercontent.com/olob0/wplace-refavorited-plus/main/refavorited-plus.user.js)
+Click the **⚙ gear** next to **Pins** in the favorites panel. It is also available as **Settings** in your userscript manager's menu.
 
-2. **Manual Installation**:
-   - Copy the content of `refavorited-plus.user.js`
-   - Open your userscript manager
-   - Create a new script and paste the content
-   - Save the script
+- **Save new favorites**
+  - *Server first* (default): saves on the server while there is room, then locally.
+  - *Always local*: never uses server slots.
 
-## 🎮 How to Use
+  The change applies immediately.
+- **Storage**: favorites on the server, favorites in this browser, local folders, city names still being resolved, and the size of the local data.
+- **Backup**
+  - *Export* downloads a `.json` file.
+  - *Import file* and *Paste text* accept old (base64) and new (JSON) exports. Favorites already saved at the same spot are skipped.
 
-### Adding Favorites
+## 🔧 How it works
 
-1. Navigate to any location on [wplace.live](https://wplace.live)
-2. Click on a pixel to open the pixel info panel
-3. Look for the **"Fav+"** button next to the regular favorite button
-4. Click the **"Fav+"** button
-5. Enter a custom title for your favorite location
-6. The location is now saved with your custom label and **appear in the favorites list**!
+The script wraps `fetch` on the page:
 
-### Managing Favorites
+- `GET /me`: your server favorites are merged with your local ones before the page sees them.
+- Edits to a local favorite or folder are handled in IndexedDB and never reach the server.
+- Edits to a server favorite are forwarded unchanged. The only exception is a server favorite placed in a local folder: the server keeps it at the root, and the folder is remembered locally.
+- The limit shown in the panel is `server limit + local count + 1`. This keeps the ⭐ button enabled once the server is full.
 
-1. Open the favorites panel by clicking the **favorites list button**
-2. View all your saved favorites in a table format showing:
-   - Custom title
-   - Coordinates (tile, pixel, and map coordinates)
-   - Action buttons (Fly, Delete)
-3. **Open Location**: Click the "Open" button to navigate to a favorite
-4. **Delete Favorite**: Click the "Delete" button to remove a favorite (with confirmation)
+Local data is stored in the `refavorited-plus` IndexedDB database on `wplace.live`. **Clearing site data for wplace.live erases it**, so export a backup from time to time.
 
-## 🔧 Technical Details
+### Changelog and updates
 
-### Storage
+Each time wplace.live opens, the script downloads [`CHANGELOG.md`](CHANGELOG.md) from this repository. GitHub sees that request; nothing about you or your favorites is sent.
 
-- Favorites are stored in your browser's `localStorage`
-- Data persists across browser sessions
-- Format: JSON array with title and position data
+- **After you update**, it shows the entries you haven't seen yet.
+- **If a newer version is published**, it announces it once per version. After that, a yellow dot stays on the ⚙ button and a banner stays in Settings until you update.
 
-### Compatibility
+To publish a release, bump `@version` and add a `## [x.y] - YYYY-MM-DD` section at the top of `CHANGELOG.md`.
 
-- **Supported Sites**: wplace.live
-- **Browsers**: Chrome, Firefox, Safari, Edge (with userscript manager)
-- **Updates**: Auto-updates from GitHub repository
-
-### Position Tracking
-
-The script tracks three types of coordinate data for precise location management:
-
-- **Tile Coordinates**: Grid-based tile position
-- **Pixel Coordinates**: Exact pixel position within tiles
-- **Map Coordinates**: Latitude/longitude for map display
-
-## 🛠️ Development
-
-### Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly on wplace.live
-5. Submit a pull request
+Local favorites only exist in the browser where they were saved. They don't follow your account to other devices.
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file.
+MIT. See [LICENSE](LICENSE).
 
 ## 📞 Support
 
-If you encounter any issues or have suggestions:
-
-1. Check the browser console for error messages
-2. Ensure your userscript manager is up to date
-3. Try disabling other userscripts that might conflict
-4. Open a [new issue](https://github.com/olob0/wplace-refavorited-plus/issues/new/choose) on GitHub with detailed information about the problem
+Open an [issue](https://github.com/olob0/wplace-refavorited-plus/issues/new/choose). Include your browser, your userscript manager and any `[Refavorited+]` lines from the console.
